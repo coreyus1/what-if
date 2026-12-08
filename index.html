@@ -120,9 +120,10 @@ function deal(ts,ws,a,mix){
   return ts.map((t,i)=>[a[t],t,ts[(i+1)%ts.length]]);
 }
 
-let S;try{S=JSON.parse(localStorage.getItem('wit2'))}catch(e){}
-S=S||{scr:'home',name:'',pid:rid(),host:false,code:''};
-const save=()=>{try{localStorage.setItem('wit2',JSON.stringify(S))}catch(e){}};
+// Nothing is ever saved: the game lives only in this open page and is gone when you leave or close it.
+try{localStorage.removeItem('wit2');localStorage.removeItem('wit');sessionStorage.clear()}catch(e){}
+const S={scr:'home',name:'',pid:rid(),host:false,code:''};
+const save=()=>{};
 let peer=null,conn=null,conns={},V=null,status='',err='',lastKey='',retry=null,wake=null;
 
 /* ===== host: this phone runs the room ===== */
@@ -210,7 +211,7 @@ ${err?`<p class="err">${esc(err)}</p>`:''}
 <div class="card tilt2 how"><h2 style="font-size:24px">How to play</h2><ol>
 <li>Everyone finishes the line <b>“What if…”</b></li><li>The answers get shuffled — nobody gets their own back.</li>
 <li>You finish <b>“Then…”</b> for somebody else's what-if.</li><li>Every Then gets mashed onto a What if it wasn't written for, then dealt out. Read yours aloud.</li></ol>
-<p class="sm">Hosts can pick a topic every What-if has to start with, and a spice level from family-safe to 18+.</p><p class="sm">3 or more players. One person hosts; everyone else opens this same link and types the room code. The host keeps their screen on during the game.</p></div>`}
+<p class="sm">Hosts can pick a topic every What-if has to start with, and a spice level from family-safe to 18+.</p><p class="sm">Nothing is saved — each game disappears when it ends. 3 or more players. One person hosts; everyone else opens this same link and types the room code. The host keeps their screen on during the game.</p></div>`}
 function writeBox(k,prompt,topic){const w=k==='w';return `${w?'':`<div class="card tilt pop"><div class="lbl">What if</div><p class="big">${esc(prompt)}</p></div>`}
 <div class="card ${w?'tilt':'tilt2'} pop"><label class="lbl ${w?'':'then'}" for="ans">${w?(topic?'What if':'What if…'):'Then…'}</label>${w&&topic?`<div><span class="topic">${esc(topic)}…</span></div>`:''}
 <textarea id="ans" rows="3" maxlength="120" placeholder="${esc(w?(topic?'finish the thought…':pick(WI)):pick(TH))}"></textarea><p class="sm">${w?'Keep it short and weird.':'Finish the thought — the sillier the better.'}</p>
@@ -268,7 +269,7 @@ document.addEventListener('click',e=>{
     else startHost(true);
   }
   else if(['start','again','lobby','skip'].includes(a)){if(S.host)hostAct(a)}
-  else if(a==='leave'||a==='home'){err='';if(a==='leave')leave();else{S.scr='home';save();render()}}
+  else if(a==='leave'||a==='home'){err='';if(a==='leave')leave();else{S.scr='home';S.L=null;render()}}
   else if(a==='retry'){err='';V=null;if(S.host)startHost(false);else startPlayer()}
   else if(a==='submit'){const k=b.dataset.k,raw=$('#ans').value;
     let s=k==='w'?clean(raw,/^what\s*if\b[\s,.…]*/i):clean(raw,/^then\b[\s,.…]*/i);if(!s){$('#ans').focus();return}
@@ -276,8 +277,8 @@ document.addEventListener('click',e=>{
     if(S.scr==='local'){const l=L();(k==='w'?l.w:l.t)[l.i]=s;passNext();return}
     send(k,s);
   }
-  else if(a==='solo'){S.scr='local';S.L={view:'names',names:[S.name||'You','Robo Rita','Robo Rick'],bots:[1,2],mix:true,cfg:S.L&&S.L.cfg||newCfg()};err='';save();render()}
-  else if(a==='local'){S.scr='local';S.L={view:'names',names:S.L&&!S.L.bots?S.L.names:[],mix:true,cfg:S.L&&S.L.cfg||newCfg()};err='';save();render()}
+  else if(a==='solo'){S.scr='local';S.L={view:'names',names:[S.name||'You','Robo Rita','Robo Rick'],bots:[1,2],mix:true,cfg:newCfg()};err='';save();render()}
+  else if(a==='local'){S.scr='local';S.L={view:'names',names:S.L&&!S.L.bots?S.L.names:[],mix:true,cfg:newCfg()};err='';save();render()}
   else if(a==='lgo'){const l=L();if(!l.bots)l.names=$('#names').value.split('\n').map(s=>s.trim().slice(0,20)).filter(Boolean);l.mix=true;
     if(l.names.length<3){err='Add at least 3 players.';return render()}if(cfgLocked(l.cfg)){err='Confirm everyone is 18+ first, or pick Mild or Medium.';return render()}err='';Object.assign(l,{view:'pass',step:'w',i:0,w:[],t:[],a:{},c:[],ci:0,rt:roundTopic(l.cfg)});save();render()}
   else if(a==='lwrite'){L().view='write';save();render()}
@@ -290,9 +291,7 @@ document.addEventListener('change',e=>{if(e.target.id!=='auto')return;const c=S.
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ans'){e.preventDefault();const b=$('[data-act=submit]');if(b)b.click()}});
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-// resume after a refresh: hosts reopen their room, players rejoin
-if(S.scr==='online'&&S.code&&typeof Peer!=='undefined'){if(S.host&&S.H)startHost(false);else if(!S.host)startPlayer();else leave()}
-else{if(S.scr==='online')S.scr='home';render()}
+render();
 }
 </script>
 </body>
