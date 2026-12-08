@@ -231,7 +231,7 @@ function onlineView(){
 }
 function local(){const l=L();
   if(l.view==='names')return `<div class="card tilt"><h2 style="font-size:26px">${l.bots?'Solo test game':"Who's playing?"}</h2>${l.bots?`<p>You against two robot players, <b>Robo Rita</b> and <b>Robo Rick</b>. They write their own answers, so you see every screen of a real round.</p>`:`<p class="sm">One name per line, 3 or more.</p><textarea id="names" rows="5" placeholder="Name&#10;Name&#10;Name">${esc(l.names.join('\n'))}</textarea>`}${settingsHTML(l.cfg,true)}
-  <label class="tog"><input type="checkbox" id="lmix" ${l.mix?'checked':''}> Shuffle the Thens onto different What-ifs</label>${err?`<p class="err">${esc(err)}</p>`:''}<button class="btn" data-act="lgo">Let's go</button></div><button class="lnk" data-act="home">Back</button>`;
+  ${err?`<p class="err">${esc(err)}</p>`:''}<button class="btn" data-act="lgo">Let's go</button></div><button class="lnk" data-act="home">Back</button>`;
   const who=l.names[l.i];
   if(l.view==='pass')return `<div class="card tilt pop" style="text-align:center"><p class="sm">Hand the phone to</p><div class="code" style="letter-spacing:0;font-size:clamp(36px,11vw,56px)">${esc(who)}</div><p class="sm">${l.step==='w'?'Round 1 — What if':'Round 2 — Then'} · ${l.i+1} of ${l.names.length}</p><button class="btn" data-act="lwrite">I'm ${esc(who)} — show me</button></div><button class="lnk" data-act="home">Quit game</button>`;
   if(l.view==='write')return writeBox(l.step,l.step==='t'?l.w[l.a[l.i]]:'',l.rt);
