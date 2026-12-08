@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffd23f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="What If">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>What If</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Titan+One&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: loud, silly, party-night; short friendly instructions.
+   IDEA: index cards passed around a table, one folded flap per question.
+   PICTURE: the live card itself — big, tilted, read aloud.
+   COLOUR and TYPE: sunflower yellow field, ink, tomato accent; Titan One + Nunito.
+   LAYOUT: one column of cards, controls under the card, thumb-sized buttons. */
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#16141d);--ink:light-dark(#1a1726,#f6f1e3);--card:light-dark(#fffdf6,#25222f);--mut:light-dark(#5d553f,#a9a3b5);--line:light-dark(#1a1726,#4a4558);--acc:#ff5a36;--acc2:light-dark(#2a7de1,#6fb0ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,.disp{font-family:"Titan One",Impact,sans-serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
+.wrap{max-width:560px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) max(4vw,16px,env(safe-area-inset-right)) max(60px,env(safe-area-inset-bottom))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+header h1{font-size:clamp(30px,8vw,44px)}header h1 em{font-style:normal;color:var(--acc)}
+.pill{font-weight:800;font-size:14px;border:2px solid var(--line);border-radius:99px;padding:4px 12px;white-space:nowrap}
+.card{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:20px;box-shadow:6px 7px 0 var(--line);margin:18px 0}
+.tilt{transform:rotate(-1.2deg)}.tilt2{transform:rotate(1.4deg)}
+.lbl{font-family:"Titan One",sans-serif;font-size:clamp(28px,7vw,38px);color:var(--acc);line-height:1}
+.lbl.then{color:var(--acc2)}
+.big{font-size:clamp(22px,5.6vw,28px);font-weight:800;line-height:1.25;overflow-wrap:anywhere;margin:6px 0 0}
+.sm{font-size:14px;color:var(--mut)}
+textarea,input{width:100%;font:inherit;font-size:20px;font-weight:700;color:var(--ink);background:transparent;border:0;border-bottom:3px dashed var(--line);padding:8px 2px;resize:none;outline:none}
+input{font-size:18px}textarea:focus,input:focus{border-bottom-style:solid;border-color:var(--acc)}
+.btn{display:block;width:100%;min-height:52px;font:800 18px Nunito,sans-serif;border:3px solid var(--line);border-radius:14px;background:var(--ink);color:var(--bg);cursor:pointer;margin-top:12px;box-shadow:3px 4px 0 var(--acc)}
+.btn.alt{background:var(--card);color:var(--ink);box-shadow:3px 4px 0 var(--line)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--line)}.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,input:focus-visible,.lnk:focus-visible{outline:3px solid var(--acc2);outline-offset:3px}
+.row{display:flex;gap:10px;align-items:flex-end}.row>*{flex:1}.row .btn{flex:0 0 auto;width:auto;padding:0 20px}
+.lnk{background:none;border:0;font:800 16px Nunito;color:var(--ink);text-decoration:underline;cursor:pointer;padding:12px 0;min-height:44px}
+.code{font-family:"Titan One";font-size:clamp(48px,16vw,72px);letter-spacing:.08em;text-align:center;line-height:1}
+ul.pl{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+ul.pl li{border:2px solid var(--line);border-radius:99px;padding:4px 12px;font-weight:800;font-size:15px}
+ul.pl li.ok{background:var(--ink);color:var(--bg)}ul.pl li.me{border-color:var(--acc)}
+.tog{display:flex;gap:12px;align-items:center;font-weight:700;margin-top:14px;cursor:pointer}
+.tog input{width:24px;height:24px;accent-color:var(--acc)}
+.err{color:var(--acc);font-weight:800}
+.how ol{padding-left:22px;margin:8px 0 0}.how li{margin:4px 0}
+.mini{border-top:2px dashed var(--line);padding:12px 0}.mini:first-child{border-top:0}
+.mini p{margin:0;font-weight:700;overflow-wrap:anywhere}.mini .w{color:var(--acc)}.mini .t{color:var(--acc2)}
+details summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+.pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}@keyframes pop{from{transform:scale(.85) rotate(-4deg);opacity:0}}
+</style>
+<div class="wrap">
+<header><h1>What if… <em>Then…</em></h1><span class="pill" id="badge" hidden></span></header>
+<main id="app">
+<div class="card tilt"><div class="lbl">What if</div><p class="big">the sky was red…</p></div>
+<div class="card tilt2"><div class="lbl then">Then…</div><p class="big">rainbows would only be green.</p></div>
+</main>
+</div>
+<script src="peerjs.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s), app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rid=()=>Math.random().toString(36).slice(2,10);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.random()*a.length|0];
+const clean=(s,re)=>s.replace(/\s+/g,' ').trim().replace(re,'').trim().slice(0,120);
+const WI=['dogs could talk','Mondays were illegal','gravity took weekends off','everyone had to sing instead of speak','pizza grew on trees','cats ran the government'];
+const TH=['we would all…','nobody would ever…','my grandma would…','the whole world would…'];
+const PFX='whatifthen-cb-';
+
+function derange(ids){let p;do{p=shuffle(ids)}while(ids.length>1&&p.some((x,i)=>x===ids[i]));const a={};ids.forEach((id,i)=>a[id]=p[i]);return a}
+// cards: [whatifAuthor, thenAuthor, reader]; nobody reads a card they wrote any part of
+function deal(ts,ws,a,mix){
+  for(let lv=0;lv<3;lv++)for(let k=0;k<3000;k++){
+    const used=new Set,cards=[];let ok=true;
+    for(const t of shuffle(ts)){const c=ws.filter(w=>!used.has(w)&&w!==t&&(mix?(lv>0||a[t]!==w):a[t]===w));
+      if(!c.length){ok=false;break}const w=pick(c);used.add(w);cards.push([w,t,null])}
+    if(!ok)continue;const rs=new Set(ts);
+    for(const c of cards){const o=[...rs].filter(r=>lv>1?r!==c[1]:r!==c[0]&&r!==c[1]);if(!o.length){ok=false;break}c[2]=pick(o);rs.delete(c[2])}
+    if(ok)return shuffle(cards);
+  }
+  return ts.map((t,i)=>[a[t],t,ts[(i+1)%ts.length]]);
+}
+
+let S;try{S=JSON.parse(localStorage.getItem('wit2'))}catch(e){}
+S=S||{scr:'home',name:'',pid:rid(),host:false,code:''};
+const save=()=>{try{localStorage.setItem('wit2',JSON.stringify(S))}catch(e){}};
+let peer=null,conn=null,conns={},V=null,status='',err='',lastKey='',retry=null,wake=null;
+
+/* ===== host: this phone runs the room ===== */
+// S.H = {G:{rd,ph,o,a,c,mix}, P:{pid:{n,rd,w,t}}}
+const online=pid=>pid===S.pid||(conns[pid]&&conns[pid].open);
+function viewFor(pid){
+  const {G,P}=S.H,inG=G.o.includes(pid),k=G.ph==='w'?'w':'t',me=P[pid]||{};
+  const ids=G.ph==='l'?Object.keys(P).filter(online):G.o;
+  const nm=id=>(P[id]||{}).n||'Someone';
+  const v={code:S.code,ph:G.ph,rd:G.rd,mix:G.mix,inG,list:ids.map(id=>({n:nm(id),me:id===pid,ok:G.ph==='l'?true:!!(P[id]&&P[id].rd===G.rd&&P[id][k]),gone:!online(id)}))};
+  v.done=inG&&me.rd===G.rd&&!!me[k];
+  if(G.ph==='t'&&inG)v.prompt=(P[G.a[pid]]||{}).w||'';
+  if(G.ph==='r'){const cd=c=>({w:P[c[0]].w,t:P[c[1]].t,wn:nm(c[0]),tn:nm(c[1]),rn:nm(c[2])});
+    v.all=G.c.map(cd);const m=G.c.find(c=>c[2]===pid);v.mine=m?cd(m):null}
+  return v;
+}
+function broadcast(){save();for(const [pid,c] of Object.entries(conns))if(c.open)c.send({t:'view',v:viewFor(pid)});V=viewFor(S.pid);render()}
+function advance(){const {G,P}=S.H,has=(id,k)=>P[id]&&P[id].rd===G.rd&&P[id][k];
+  if(G.ph==='w'&&G.o.every(id=>has(id,'w'))){G.a=derange(G.o);G.ph='t'}
+  if(G.ph==='t'&&G.o.every(id=>has(id,'t'))){G.c=deal(G.o,G.o,G.a,true);G.ph='r'}}
+function answer(pid,k,text,rd){const {G,P}=S.H;if(!P[pid]||rd!==G.rd||!G.o.includes(pid)||G.ph!==k)return;
+  P[pid].rd=G.rd;P[pid][k]=String(text||'').slice(0,120);advance();broadcast()}
+function hostAct(a){const {G,P}=S.H;err='';
+  if(a==='start'||a==='again'){const ids=Object.keys(P).filter(online).slice(0,12);if(ids.length<3)return;
+    Object.assign(G,{rd:G.rd+1,ph:'w',o:ids,a:{},c:[]});for(const p of Object.values(P)){p.w='';p.t=''}}
+  else if(a==='lobby'){G.ph='l';G.c=[]}
+  else if(a==='skip'){const k=G.ph==='w'?'w':'t',keep=G.o.filter(id=>P[id]&&P[id].rd===G.rd&&P[id][k]);
+    if(keep.length<3){err='Need at least 3 answers to keep going.';return render()}
+    if(k==='w'){G.o=keep;advance()}else{G.c=deal(keep,G.o,G.a,true);G.ph='r'}}
+  broadcast()}
+function startHost(fresh){
+  if(fresh){S.code=Array.from({length:4},()=>pick([...'ABCDEFGHJKLMNPQRSTUVWXYZ'])).join('');S.H={G:{rd:0,ph:'l',o:[],a:{},c:[],mix:true},P:{}}}
+  S.H.P[S.pid]=Object.assign(S.H.P[S.pid]||{rd:0,w:'',t:''},{n:S.name});S.host=true;S.scr='online';save();
+  status='connecting';render();
+  peer=new Peer(PFX+S.code);
+  peer.on('open',()=>{status='on';keepAwake();broadcast()});
+  peer.on('connection',c=>{
+    c.on('data',d=>{if(!d||typeof d!=='object')return;
+      if(d.t==='hello'&&typeof d.pid==='string'){const pid=d.pid.slice(0,12);if(conns[pid]&&conns[pid]!==c)try{conns[pid].close()}catch(e){}
+        conns[pid]=c;c.pid=pid;S.H.P[pid]=Object.assign(S.H.P[pid]||{rd:0,w:'',t:''},{n:String(d.n||'Someone').slice(0,20)});broadcast()}
+      else if(d.t==='ans'&&c.pid)answer(c.pid,d.k,d.text,d.rd)});
+    c.on('close',()=>{if(c.pid&&conns[c.pid]===c)broadcast()});
+  });
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+  peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();if(fresh){startHost(true)}else{status='connecting';setTimeout(()=>startHost(false),3000)}}
+    else if(e.type==='network'||e.type==='server-error'){status='';err='No internet connection — online play needs it.';render()}});
+}
+
+/* ===== player: connect to the host's phone ===== */
+function startPlayer(){
+  S.host=false;S.scr='online';save();status='connecting';render();
+  const go=()=>{conn=peer.connect(PFX+S.code,{reliable:true});
+    const to=setTimeout(()=>{if(!conn.open){status='';err=`Couldn't find game ${S.code}. Check the code, and make sure the host's screen is on.`;render()}},12000);
+    conn.on('open',()=>{clearTimeout(to);status='on';err='';conn.send({t:'hello',pid:S.pid,n:S.name})});
+    conn.on('data',d=>{if(d&&d.t==='view'){V=d.v;render()}});
+    conn.on('close',()=>{status='lost';render();clearTimeout(retry);retry=setTimeout(rejoin,2500)});};
+  if(peer&&!peer.destroyed&&peer.open)go();
+  else{if(peer)peer.destroy();peer=new Peer();peer.on('open',go);
+    peer.on('error',e=>{if(e.type==='peer-unavailable'){status='lost';render();clearTimeout(retry);retry=setTimeout(rejoin,4000)}else if(e.type==='network'||e.type==='server-error'){status='';err='No internet connection — online play needs it.';render()}});
+    peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}})}
+}
+function rejoin(){if(S.scr!=='online'||S.host)return;if(conn&&conn.open)return;startPlayer()}
+function send(k,text){if(S.host)answer(S.pid,k,text,S.H.G.rd);else if(conn&&conn.open)conn.send({t:'ans',k,text,rd:V.rd})}
+async function keepAwake(){try{wake=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||S.scr!=='online')return;
+  if(S.host){keepAwake();if(peer&&peer.disconnected)try{peer.reconnect()}catch(e){}}else rejoin()});
+function leave(){try{peer&&peer.destroy()}catch(e){}peer=null;conn=null;conns={};V=null;S.scr='home';S.host=false;S.H=null;status='';save();render()}
+
+/* ===== pass one phone ===== */
+const L=()=>S.L;
+function passNext(){const l=L();l.i++;if(l.i>=l.names.length){l.i=0;const ids=l.names.map((_,i)=>String(i));
+  if(l.step==='w'){l.step='t';l.a=derange(ids)}else{l.step='r';l.c=deal(ids,ids,l.a,true);l.ci=0}}
+  l.view=l.step==='r'?'card':'pass';save();render()}
+
+/* ===== views ===== */
+function cardHTML(w,t){return `<div class="card tilt pop"><div class="lbl">What if</div><p class="big">${esc(w||'…')}</p></div><div class="card tilt2 pop"><div class="lbl then">Then</div><p class="big">${esc(t||'…')}</p></div>`}
+function mini(c,by){return `<div class="mini"><p><span class="w">What if</span> ${esc(c.w)}</p><p><span class="t">then</span> ${esc(c.t)}</p><p class="sm">${esc(by)}</p></div>`}
+function home(){return `
+<div class="card tilt"><label class="sm" for="nm">Your name</label><input id="nm" maxlength="20" autocomplete="nickname" value="${esc(S.name)}" placeholder="Your name">
+${err?`<p class="err">${esc(err)}</p>`:''}
+<button class="btn" data-act="create">Host a new game</button>
+<div class="row" style="margin-top:14px"><div><label class="sm" for="cd">Room code</label><input id="cd" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="ABCD" style="text-transform:uppercase;letter-spacing:.1em"></div><button class="btn alt" data-act="join">Join</button></div></div>
+<button class="btn alt" data-act="local">Pass one phone around instead</button>
+<div class="card tilt2 how"><h2 style="font-size:24px">How to play</h2><ol>
+<li>Everyone finishes the line <b>“What if…”</b></li><li>The answers get shuffled — nobody gets their own back.</li>
+<li>You finish <b>“Then…”</b> for somebody else's what-if.</li><li>Every Then gets mashed onto a What if it wasn't written for, then dealt out. Read yours aloud.</li></ol>
+<p class="sm">3 or more players. One person hosts; everyone else opens this same link and types the room code. The host keeps their screen on during the game.</p></div>`}
+function writeBox(k,prompt){const w=k==='w';return `${w?'':`<div class="card tilt pop"><div class="lbl">What if</div><p class="big">${esc(prompt)}</p></div>`}
+<div class="card ${w?'tilt':'tilt2'} pop"><label class="lbl ${w?'':'then'}" for="ans">${w?'What if…':'Then…'}</label>
+<textarea id="ans" rows="3" maxlength="120" placeholder="${esc(w?pick(WI):pick(TH))}"></textarea><p class="sm">${w?'Keep it short and weird.':'Finish the thought — the sillier the better.'}</p>
+<button class="btn" data-act="submit" data-k="${k}">Lock it in</button></div>`}
+const chips=l=>`<ul class="pl">${l.map(p=>`<li class="${p.ok?'ok':''} ${p.me?'me':''}">${esc(p.n)}${p.me?' (you)':''}${p.gone?' ⚠︎':''}</li>`).join('')}</ul>`;
+function onlineView(){
+  if(status==='connecting'&&!V)return `<div class="card"><h2>${S.host?'Opening the room…':'Finding game '+esc(S.code)+'…'}</h2>${err?`<p class="err">${esc(err)}</p><button class="btn alt" data-act="leave">Back</button>`:''}</div>`;
+  if(!V)return `<div class="card"><h2>Hmm…</h2><p class="err">${esc(err||'Lost the connection.')}</p><button class="btn" data-act="retry">Try again</button><button class="btn alt" data-act="leave">Back</button></div>`;
+  const lost=status==='lost'?`<p class="err">Reconnecting to the host…</p>`:'';
+  if(V.ph==='l')return `${lost}<div class="card tilt"><p class="sm" style="text-align:center;margin:0">Room code</p><div class="code">${esc(V.code)}</div><p class="sm" style="text-align:center">Friends open this same link and join with this code.</p></div>
+  <div class="card tilt2"><h2 style="font-size:24px">Who's here</h2>${chips(V.list)}${S.host?`<button class="btn" data-act="start" ${V.list.length<3?'disabled':''}>${V.list.length<3?`Need ${3-V.list.length} more player${V.list.length===2?'':'s'}`:`Start with ${V.list.length} players`}</button>`:'<p class="sm">The host starts the game when everyone is in.</p>'}</div><button class="lnk" data-act="leave">Leave game</button>`;
+  if((V.ph==='w'||V.ph==='t')&&V.inG&&!V.done)return lost+writeBox(V.ph,V.prompt);
+  if(V.ph==='w'||V.ph==='t')return `${lost}<div class="card"><h2 style="font-size:26px">${V.inG?'Locked in!':'Game in progress'}</h2><p>${V.inG?`Waiting for everyone's <b>${V.ph==='w'?'What if':'Then'}</b>…`:"You'll be dealt in next round."}</p>${chips(V.list)}${S.host?`<button class="btn alt" data-act="skip">Don't wait for the rest</button>`:''}${err?`<p class="err">${esc(err)}</p>`:''}</div>`;
+  return lost+(V.mine?`<p class="disp" style="font-size:26px">Read this one out loud:</p>${cardHTML(V.mine.w,V.mine.t)}<details><summary>Who wrote it?</summary><p>What if: ${esc(V.mine.wn)} · Then: ${esc(V.mine.tn)}</p></details>`:`<div class="card"><h2>Reading time!</h2><p>You sat this one out — listen in.</p></div>`)
+   +`<details class="card"><summary>See every card (${V.all.length})</summary>${V.all.map(c=>mini(c,'read by '+c.rn)).join('')}</details>`
+   +(S.host?`<button class="btn" data-act="again">Play another round</button><button class="btn alt" data-act="lobby">Back to the lobby</button>`:'<p class="sm">The host can start another round.</p>');
+}
+function local(){const l=L();
+  if(l.view==='names')return `<div class="card tilt"><h2 style="font-size:26px">Who's playing?</h2><p class="sm">One name per line, 3 or more.</p><textarea id="names" rows="6" placeholder="Name&#10;Name&#10;Name">${esc(l.names.join('\n'))}</textarea>
+  <label class="tog"><input type="checkbox" id="lmix" ${l.mix?'checked':''}> Shuffle the Thens onto different What-ifs</label>${err?`<p class="err">${esc(err)}</p>`:''}<button class="btn" data-act="lgo">Let's go</button></div><button class="lnk" data-act="home">Back</button>`;
+  const who=l.names[l.i];
+  if(l.view==='pass')return `<div class="card tilt pop" style="text-align:center"><p class="sm">Hand the phone to</p><div class="code" style="letter-spacing:0;font-size:clamp(36px,11vw,56px)">${esc(who)}</div><p class="sm">${l.step==='w'?'Round 1 — What if':'Round 2 — Then'} · ${l.i+1} of ${l.names.length}</p><button class="btn" data-act="lwrite">I'm ${esc(who)} — show me</button></div><button class="lnk" data-act="home">Quit game</button>`;
+  if(l.view==='write')return writeBox(l.step,l.step==='t'?l.w[l.a[l.i]]:'');
+  if(l.view==='card'){const c=l.c[l.ci];return `<p class="disp" style="font-size:26px">${esc(l.names[c[2]])}, read this out loud:</p>${cardHTML(l.w[c[0]],l.t[c[1]])}<p class="sm">Card ${l.ci+1} of ${l.c.length}</p><button class="btn" data-act="lnext">${l.ci+1<l.c.length?'Next card':'See them all'}</button>`}
+  return `<div class="card">${l.c.map(c=>mini({w:l.w[c[0]],t:l.t[c[1]]},`What if by ${l.names[c[0]]} · Then by ${l.names[c[1]]}`)).join('')}</div><button class="btn" data-act="lagain">Play again</button><button class="lnk" data-act="home">Change players</button>`;
+}
+function render(){
+  const b=$('#badge');b.hidden=S.scr!=='online'||!S.code;b.textContent='Room '+S.code;
+  let key,html;
+  if(S.scr==='online'){const writing=V&&(V.ph==='w'||V.ph==='t')&&V.inG&&!V.done;
+    key=writing?['wr',V.ph,V.rd,V.prompt,status==='lost'].join('|'):'v|'+status+'|'+err+'|'+JSON.stringify(V);html=onlineView()}
+  else if(S.scr==='local'){const l=L();key=['lo',l.view,l.i,l.step,l.ci,err].join('|');html=local()}
+  else{key='home|'+err;html=home()}
+  if(key!==lastKey){lastKey=key;app.innerHTML=html;const t=$('#ans');if(t)t.focus({preventScroll:true})}
+}
+
+/* ===== actions ===== */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  const nm=$('#nm');if(nm)S.name=nm.value.trim().slice(0,20);
+  if(a==='create'||a==='join'){
+    if(!S.name){err='Type your name first.';return render()}
+    if(typeof Peer==='undefined'){err='Online play needs an internet connection.';return render()}
+    err='';V=null;
+    if(a==='join'){const c=($('#cd').value||'').toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==4){err='Room codes are 4 letters.';return render()}S.code=c;startPlayer()}
+    else startHost(true);
+  }
+  else if(['start','again','lobby','skip'].includes(a)){if(S.host)hostAct(a)}
+  else if(a==='leave'||a==='home'){err='';if(a==='leave')leave();else{S.scr='home';save();render()}}
+  else if(a==='retry'){err='';V=null;if(S.host)startHost(false);else startPlayer()}
+  else if(a==='submit'){const k=b.dataset.k,raw=$('#ans').value;
+    const s=k==='w'?clean(raw,/^what\s*if\b[\s,.…]*/i):clean(raw,/^then\b[\s,.…]*/i);if(!s){$('#ans').focus();return}
+    if(S.scr==='local'){const l=L();(k==='w'?l.w:l.t)[l.i]=s;passNext();return}
+    send(k,s);
+  }
+  else if(a==='local'){S.scr='local';S.L={view:'names',names:S.L?S.L.names:[],mix:true};err='';save();render()}
+  else if(a==='lgo'){const l=L();l.names=$('#names').value.split('\n').map(s=>s.trim().slice(0,20)).filter(Boolean);l.mix=true;
+    if(l.names.length<3){err='Add at least 3 players.';return render()}err='';Object.assign(l,{view:'pass',step:'w',i:0,w:[],t:[],a:{},c:[],ci:0});save();render()}
+  else if(a==='lwrite'){L().view='write';save();render()}
+  else if(a==='lnext'){const l=L();if(l.ci+1<l.c.length)l.ci++;else l.view='end';save();render()}
+  else if(a==='lagain'){Object.assign(L(),{view:'pass',step:'w',i:0,w:[],t:[],a:{},c:[],ci:0});save();render()}
+});
+document.addEventListener('change',e=>{if(e.target.id==='mix'&&S.host&&S.H){S.H.G.mix=e.target.checked;broadcast()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ans'){e.preventDefault();const b=$('[data-act=submit]');if(b)b.click()}});
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+// resume after a refresh: hosts reopen their room, players rejoin
+if(S.scr==='online'&&S.code&&typeof Peer!=='undefined'){if(S.host&&S.H)startHost(false);else if(!S.host)startPlayer();else leave()}
+else{if(S.scr==='online')S.scr='home';render()}
+}
+</script>
+</body>
+</html>
