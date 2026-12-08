@@ -91,6 +91,8 @@ const SP=[{n:'Mild',d:'Family-safe — fine for kids.',t:['my dog','Grandma','di
 {n:'Medium',d:'PG-13 — grown-up life, nothing explicit.',t:['your ex','your boss','dating apps','the gym','Las Vegas','your mother-in-law','the HOA','a bachelor party','the group chat','the DMV','Costco','a family reunion','your landlord','a road trip','TikTok']},
 {n:'Spicy',d:'18+ — flirty, boozy and suggestive.',t:['a first date','a hookup','the walk of shame','a hot tub','skinny dipping','a strip club','your sexting history','a honeymoon','tequila shots','lingerie','a wedding night','the neighbors hearing everything','a one-night stand','a booty call','a bachelorette party']},
 {n:'Extra Spicy',d:'18+ NSFW — bedroom and kink topics.',t:['handcuffs','a safe word','role play','a blindfold','spanking','the nightstand drawer','a threesome','dirty talk','a sex swing','getting caught','whipped cream','a bedroom costume','your secret kink','a vibrator','edible underwear']}];
+const BW=['started a podcast','got stuck in a vending machine','learned to fly but only backwards','became the mayor of Ohio','showed up to Thanksgiving uninvited','ran for president','got a tattoo of their own face','joined a boy band','could only speak in rhymes','ate the last slice'];
+const BT=['everyone would have to wear capes on Tuesdays','Grandma would finally win bingo','we would all speak pirate forever','the dog would get a better job than me','nobody would ever trust a microwave again','the whole town would throw a parade','I would move to Canada immediately','the internet would break for a week','my mom would say she saw it coming','we would need a bigger boat'];
 const newCfg=()=>({sp:0,topic:'',auto:false,ok18:false});
 const roundTopic=c=>c.auto?pick(SP[c.sp].t):c.topic;
 function settingsHTML(c,edit){
@@ -191,8 +193,9 @@ function leave(){try{peer&&peer.destroy()}catch(e){}peer=null;conn=null;conns={}
 
 /* ===== pass one phone ===== */
 const L=()=>S.L;
-function passNext(){const l=L();l.i++;if(l.i>=l.names.length){l.i=0;const ids=l.names.map((_,i)=>String(i));
-  if(l.step==='w'){l.step='t';l.a=derange(ids)}else{l.step='r';l.c=deal(ids,ids,l.a,true);l.ci=0}}
+function passNext(){const l=L();for(;;){l.i++;if(l.i>=l.names.length){l.i=0;const ids=l.names.map((_,i)=>String(i));
+  if(l.step==='w'){l.step='t';l.a=derange(ids)}else{l.step='r';l.c=deal(ids,ids,l.a,true);l.ci=0;break}}
+  if(l.bots&&l.bots.includes(l.i)){if(l.step==='w')l.w[l.i]=(l.rt?l.rt+' ':'')+pick(BW);else l.t[l.i]=pick(BT);continue}break}
   l.view=l.step==='r'?'card':'pass';save();render()}
 
 /* ===== views ===== */
@@ -203,7 +206,7 @@ function home(){return `
 ${err?`<p class="err">${esc(err)}</p>`:''}
 <button class="btn" data-act="create">Host a new game</button>
 <div class="row" style="margin-top:14px"><div><label class="sm" for="cd">Room code</label><input id="cd" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="ABCD" style="text-transform:uppercase;letter-spacing:.1em"></div><button class="btn alt" data-act="join">Join</button></div></div>
-<button class="btn alt" data-act="local">Pass one phone around instead</button>
+<button class="btn alt" data-act="local">Pass one phone around instead</button><button class="btn alt" data-act="solo">Try it solo with 2 robot players</button>
 <div class="card tilt2 how"><h2 style="font-size:24px">How to play</h2><ol>
 <li>Everyone finishes the line <b>“What if…”</b></li><li>The answers get shuffled — nobody gets their own back.</li>
 <li>You finish <b>“Then…”</b> for somebody else's what-if.</li><li>Every Then gets mashed onto a What if it wasn't written for, then dealt out. Read yours aloud.</li></ol>
@@ -226,7 +229,7 @@ function onlineView(){
    +(S.host?`<button class="btn" data-act="again">Play another round</button><button class="btn alt" data-act="lobby">Back to the lobby</button>`:'<p class="sm">The host can start another round.</p>')+`<button class="lnk" data-act="leave">Leave game</button>`;
 }
 function local(){const l=L();
-  if(l.view==='names')return `<div class="card tilt"><h2 style="font-size:26px">Who's playing?</h2><p class="sm">One name per line, 3 or more.</p><textarea id="names" rows="5" placeholder="Name&#10;Name&#10;Name">${esc(l.names.join('\n'))}</textarea>${settingsHTML(l.cfg,true)}
+  if(l.view==='names')return `<div class="card tilt"><h2 style="font-size:26px">${l.bots?'Solo test game':"Who's playing?"}</h2>${l.bots?`<p>You against two robot players, <b>Robo Rita</b> and <b>Robo Rick</b>. They write their own answers, so you see every screen of a real round.</p>`:`<p class="sm">One name per line, 3 or more.</p><textarea id="names" rows="5" placeholder="Name&#10;Name&#10;Name">${esc(l.names.join('\n'))}</textarea>`}${settingsHTML(l.cfg,true)}
   <label class="tog"><input type="checkbox" id="lmix" ${l.mix?'checked':''}> Shuffle the Thens onto different What-ifs</label>${err?`<p class="err">${esc(err)}</p>`:''}<button class="btn" data-act="lgo">Let's go</button></div><button class="lnk" data-act="home">Back</button>`;
   const who=l.names[l.i];
   if(l.view==='pass')return `<div class="card tilt pop" style="text-align:center"><p class="sm">Hand the phone to</p><div class="code" style="letter-spacing:0;font-size:clamp(36px,11vw,56px)">${esc(who)}</div><p class="sm">${l.step==='w'?'Round 1 — What if':'Round 2 — Then'} · ${l.i+1} of ${l.names.length}</p><button class="btn" data-act="lwrite">I'm ${esc(who)} — show me</button></div><button class="lnk" data-act="home">Quit game</button>`;
@@ -273,8 +276,9 @@ document.addEventListener('click',e=>{
     if(S.scr==='local'){const l=L();(k==='w'?l.w:l.t)[l.i]=s;passNext();return}
     send(k,s);
   }
-  else if(a==='local'){S.scr='local';S.L={view:'names',names:S.L?S.L.names:[],mix:true,cfg:S.L&&S.L.cfg||newCfg()};err='';save();render()}
-  else if(a==='lgo'){const l=L();l.names=$('#names').value.split('\n').map(s=>s.trim().slice(0,20)).filter(Boolean);l.mix=true;
+  else if(a==='solo'){S.scr='local';S.L={view:'names',names:[S.name||'You','Robo Rita','Robo Rick'],bots:[1,2],mix:true,cfg:S.L&&S.L.cfg||newCfg()};err='';save();render()}
+  else if(a==='local'){S.scr='local';S.L={view:'names',names:S.L&&!S.L.bots?S.L.names:[],mix:true,cfg:S.L&&S.L.cfg||newCfg()};err='';save();render()}
+  else if(a==='lgo'){const l=L();if(!l.bots)l.names=$('#names').value.split('\n').map(s=>s.trim().slice(0,20)).filter(Boolean);l.mix=true;
     if(l.names.length<3){err='Add at least 3 players.';return render()}if(cfgLocked(l.cfg)){err='Confirm everyone is 18+ first, or pick Mild or Medium.';return render()}err='';Object.assign(l,{view:'pass',step:'w',i:0,w:[],t:[],a:{},c:[],ci:0,rt:roundTopic(l.cfg)});save();render()}
   else if(a==='lwrite'){L().view='write';save();render()}
   else if(a==='lnext'){const l=L();if(l.ci+1<l.c.length)l.ci++;else l.view='end';save();render()}
