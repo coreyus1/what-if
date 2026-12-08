@@ -58,6 +58,14 @@ ul.pl li.ok{background:var(--ink);color:var(--bg)}ul.pl li.me{border-color:var(-
 .mini{border-top:2px dashed var(--line);padding:12px 0}.mini:first-child{border-top:0}
 .mini p{margin:0;font-weight:700;overflow-wrap:anywhere}.mini .w{color:var(--acc)}.mini .t{color:var(--acc2)}
 details summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.seg button,.tp{font:800 14px Nunito,sans-serif;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);min-height:44px;padding:4px 6px;cursor:pointer}
+.seg button.on,.tp.on{background:var(--ink);color:var(--bg)}
+.tps{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tp{border-radius:99px;padding:4px 12px}
+.topic{display:inline-block;background:var(--ink);color:var(--bg);border-radius:10px;padding:0 8px;margin-top:6px;font-family:Nunito;font-weight:800;font-size:22px}
+.warn{border:3px dashed var(--acc);border-radius:14px;padding:12px;margin-top:12px}
+body[data-sp="2"]{--bg:light-dark(#ff9a3c,#2a1508);--acc:light-dark(#b3261e,#ff8a5c)}
+body[data-sp="3"]{--bg:light-dark(#ff5c8a,#2b0a14);--acc:light-dark(#9b0d35,#ff6f91)}
 .pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}@keyframes pop{from{transform:scale(.85) rotate(-4deg);opacity:0}}
 </style>
 <div class="wrap">
@@ -79,6 +87,22 @@ const clean=(s,re)=>s.replace(/\s+/g,' ').trim().replace(re,'').trim().slice(0,1
 const WI=['dogs could talk','Mondays were illegal','gravity took weekends off','everyone had to sing instead of speak','pizza grew on trees','cats ran the government'];
 const TH=['we would all…','nobody would ever…','my grandma would…','the whole world would…'];
 const PFX='whatifthen-cb-';
+const SP=[{n:'Mild',d:'Family-safe — fine for kids.',t:['my dog','Grandma','dinosaurs','the teacher','aliens','pizza','robots','pirates','Santa','the school bus','cats','my little brother','a giant squid','the Easter Bunny','superheroes']},
+{n:'Medium',d:'PG-13 — grown-up life, nothing explicit.',t:['your ex','your boss','dating apps','the gym','Las Vegas','your mother-in-law','the HOA','a bachelor party','the group chat','the DMV','Costco','a family reunion','your landlord','a road trip','TikTok']},
+{n:'Spicy',d:'18+ — flirty, boozy and suggestive.',t:['a first date','a hookup','the walk of shame','a hot tub','skinny dipping','a strip club','your sexting history','a honeymoon','tequila shots','lingerie','a wedding night','the neighbors hearing everything','a one-night stand','a booty call','a bachelorette party']},
+{n:'Extra Spicy',d:'18+ NSFW — bedroom and kink topics.',t:['handcuffs','a safe word','role play','a blindfold','spanking','the nightstand drawer','a threesome','dirty talk','a sex swing','getting caught','whipped cream','a bedroom costume','your secret kink','a vibrator','edible underwear']}];
+const newCfg=()=>({sp:0,topic:'',auto:false,ok18:false});
+const roundTopic=c=>c.auto?pick(SP[c.sp].t):c.topic;
+function settingsHTML(c,edit){
+  if(!edit)return `<p class="sm" style="margin:12px 0 0">Spice: <b>${esc(SP[c.sp].n)}</b> · Topic: <b>${esc(c.auto?'new one each round':(c.topic||'anything goes'))}</b></p>`;
+  const lock=c.sp>=2&&!c.ok18;
+  return `<h2 style="font-size:22px;margin-top:16px">Spice level</h2><div class="seg">${SP.map((x,i)=>`<button data-act="sp" data-v="${i}" class="${c.sp===i?'on':''}">${x.n}</button>`).join('')}</div><p class="sm" style="margin:6px 0 0">${esc(SP[c.sp].d)}</p>
+  ${lock?`<div class="warn"><b>Adults only.</b> Confirm everyone playing is 18 or older to use this level.<button class="btn" data-act="ok18">Everyone here is 18+</button></div>`:''}
+  <h2 style="font-size:22px;margin-top:16px">Topic</h2><p class="sm" style="margin:4px 0 0">Every “What if” starts with it.</p>
+  <div class="tps"><button class="tp ${!c.topic&&!c.auto?'on':''}" data-act="tp" data-v="">Anything goes</button><button class="tp" data-act="tprand">Surprise me</button>${SP[c.sp].t.map(t=>`<button class="tp ${!c.auto&&c.topic===t?'on':''}" data-act="tp" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+  <div class="row" style="margin-top:10px"><div><label class="sm" for="tpc">Or type your own</label><input id="tpc" maxlength="40" placeholder="e.g. a famous person" value="${c.topic&&!SP[c.sp].t.includes(c.topic)?esc(c.topic):''}"></div><button class="btn alt" data-act="tpc">Use</button></div>
+  <label class="tog"><input type="checkbox" id="auto" ${c.auto?'checked':''}> New random topic every round</label>`}
+const cfgLocked=c=>c.sp>=2&&!c.ok18;
 
 function derange(ids){let p;do{p=shuffle(ids)}while(ids.length>1&&p.some((x,i)=>x===ids[i]));const a={};ids.forEach((id,i)=>a[id]=p[i]);return a}
 // cards: [whatifAuthor, thenAuthor, reader]; nobody reads a card they wrote any part of
@@ -103,11 +127,11 @@ let peer=null,conn=null,conns={},V=null,status='',err='',lastKey='',retry=null,w
 // S.H = {G:{rd,ph,o,a,c,mix}, P:{pid:{n,rd,w,t}}}
 const online=pid=>pid===S.pid||(conns[pid]&&conns[pid].open);
 function viewFor(pid){
-  const {G,P}=S.H,inG=G.o.includes(pid),k=G.ph==='w'?'w':'t',me=P[pid]||{};
+  const {G,P}=S.H;G.cfg=G.cfg||newCfg();const inG=G.o.includes(pid),k=G.ph==='w'?'w':'t',me=P[pid]||{};
   const ids=G.ph==='l'?Object.keys(P).filter(online):G.o;
   const nm=id=>(P[id]||{}).n||'Someone';
   const v={code:S.code,ph:G.ph,rd:G.rd,mix:G.mix,inG,list:ids.map(id=>({n:nm(id),me:id===pid,ok:G.ph==='l'?true:!!(P[id]&&P[id].rd===G.rd&&P[id][k]),gone:!online(id)}))};
-  v.done=inG&&me.rd===G.rd&&!!me[k];
+  v.done=inG&&me.rd===G.rd&&!!me[k];v.cfg=G.cfg;v.sp=G.cfg.sp;v.topic=G.rt||'';
   if(G.ph==='t'&&inG)v.prompt=(P[G.a[pid]]||{}).w||'';
   if(G.ph==='r'){const cd=c=>({w:P[c[0]].w,t:P[c[1]].t,wn:nm(c[0]),tn:nm(c[1]),rn:nm(c[2])});
     v.all=G.c.map(cd);const m=G.c.find(c=>c[2]===pid);v.mine=m?cd(m):null}
@@ -118,17 +142,17 @@ function advance(){const {G,P}=S.H,has=(id,k)=>P[id]&&P[id].rd===G.rd&&P[id][k];
   if(G.ph==='w'&&G.o.every(id=>has(id,'w'))){G.a=derange(G.o);G.ph='t'}
   if(G.ph==='t'&&G.o.every(id=>has(id,'t'))){G.c=deal(G.o,G.o,G.a,true);G.ph='r'}}
 function answer(pid,k,text,rd){const {G,P}=S.H;if(!P[pid]||rd!==G.rd||!G.o.includes(pid)||G.ph!==k)return;
-  P[pid].rd=G.rd;P[pid][k]=String(text||'').slice(0,120);advance();broadcast()}
+  P[pid].rd=G.rd;P[pid][k]=String(text||'').slice(0,160);advance();broadcast()}
 function hostAct(a){const {G,P}=S.H;err='';
-  if(a==='start'||a==='again'){const ids=Object.keys(P).filter(online).slice(0,12);if(ids.length<3)return;
-    Object.assign(G,{rd:G.rd+1,ph:'w',o:ids,a:{},c:[]});for(const p of Object.values(P)){p.w='';p.t=''}}
+  if(a==='start'||a==='again'){const ids=Object.keys(P).filter(online).slice(0,12);if(ids.length<3||cfgLocked(G.cfg))return;
+    Object.assign(G,{rd:G.rd+1,ph:'w',o:ids,a:{},c:[],rt:roundTopic(G.cfg)});for(const p of Object.values(P)){p.w='';p.t=''}}
   else if(a==='lobby'){G.ph='l';G.c=[]}
   else if(a==='skip'){const k=G.ph==='w'?'w':'t',keep=G.o.filter(id=>P[id]&&P[id].rd===G.rd&&P[id][k]);
     if(keep.length<3){err='Need at least 3 answers to keep going.';return render()}
     if(k==='w'){G.o=keep;advance()}else{G.c=deal(keep,G.o,G.a,true);G.ph='r'}}
   broadcast()}
 function startHost(fresh){
-  if(fresh){S.code=Array.from({length:4},()=>pick([...'ABCDEFGHJKLMNPQRSTUVWXYZ'])).join('');S.H={G:{rd:0,ph:'l',o:[],a:{},c:[],mix:true},P:{}}}
+  if(fresh){S.code=Array.from({length:4},()=>pick([...'ABCDEFGHJKLMNPQRSTUVWXYZ'])).join('');S.H={G:{rd:0,ph:'l',o:[],a:{},c:[],mix:true,cfg:newCfg(),rt:''},P:{}}}
   S.H.P[S.pid]=Object.assign(S.H.P[S.pid]||{rd:0,w:'',t:''},{n:S.name});S.host=true;S.scr='online';save();
   status='connecting';render();
   peer=new Peer(PFX+S.code);
@@ -183,10 +207,10 @@ ${err?`<p class="err">${esc(err)}</p>`:''}
 <div class="card tilt2 how"><h2 style="font-size:24px">How to play</h2><ol>
 <li>Everyone finishes the line <b>“What if…”</b></li><li>The answers get shuffled — nobody gets their own back.</li>
 <li>You finish <b>“Then…”</b> for somebody else's what-if.</li><li>Every Then gets mashed onto a What if it wasn't written for, then dealt out. Read yours aloud.</li></ol>
-<p class="sm">3 or more players. One person hosts; everyone else opens this same link and types the room code. The host keeps their screen on during the game.</p></div>`}
-function writeBox(k,prompt){const w=k==='w';return `${w?'':`<div class="card tilt pop"><div class="lbl">What if</div><p class="big">${esc(prompt)}</p></div>`}
-<div class="card ${w?'tilt':'tilt2'} pop"><label class="lbl ${w?'':'then'}" for="ans">${w?'What if…':'Then…'}</label>
-<textarea id="ans" rows="3" maxlength="120" placeholder="${esc(w?pick(WI):pick(TH))}"></textarea><p class="sm">${w?'Keep it short and weird.':'Finish the thought — the sillier the better.'}</p>
+<p class="sm">Hosts can pick a topic every What-if has to start with, and a spice level from family-safe to 18+.</p><p class="sm">3 or more players. One person hosts; everyone else opens this same link and types the room code. The host keeps their screen on during the game.</p></div>`}
+function writeBox(k,prompt,topic){const w=k==='w';return `${w?'':`<div class="card tilt pop"><div class="lbl">What if</div><p class="big">${esc(prompt)}</p></div>`}
+<div class="card ${w?'tilt':'tilt2'} pop"><label class="lbl ${w?'':'then'}" for="ans">${w?(topic?'What if':'What if…'):'Then…'}</label>${w&&topic?`<div><span class="topic">${esc(topic)}…</span></div>`:''}
+<textarea id="ans" rows="3" maxlength="120" placeholder="${esc(w?(topic?'finish the thought…':pick(WI)):pick(TH))}"></textarea><p class="sm">${w?'Keep it short and weird.':'Finish the thought — the sillier the better.'}</p>
 <button class="btn" data-act="submit" data-k="${k}">Lock it in</button></div>`}
 const chips=l=>`<ul class="pl">${l.map(p=>`<li class="${p.ok?'ok':''} ${p.me?'me':''}">${esc(p.n)}${p.me?' (you)':''}${p.gone?' ⚠︎':''}</li>`).join('')}</ul>`;
 function onlineView(){
@@ -194,28 +218,29 @@ function onlineView(){
   if(!V)return `<div class="card"><h2>Hmm…</h2><p class="err">${esc(err||'Lost the connection.')}</p><button class="btn" data-act="retry">Try again</button><button class="btn alt" data-act="leave">Back</button></div>`;
   const lost=status==='lost'?`<p class="err">Reconnecting to the host…</p>`:'';
   if(V.ph==='l')return `${lost}<div class="card tilt"><p class="sm" style="text-align:center;margin:0">Room code</p><div class="code">${esc(V.code)}</div><p class="sm" style="text-align:center">Friends open this same link and join with this code.</p></div>
-  <div class="card tilt2"><h2 style="font-size:24px">Who's here</h2>${chips(V.list)}${S.host?`<button class="btn" data-act="start" ${V.list.length<3?'disabled':''}>${V.list.length<3?`Need ${3-V.list.length} more player${V.list.length===2?'':'s'}`:`Start with ${V.list.length} players`}</button>`:'<p class="sm">The host starts the game when everyone is in.</p>'}</div><button class="lnk" data-act="leave">Leave game</button>`;
-  if((V.ph==='w'||V.ph==='t')&&V.inG&&!V.done)return lost+writeBox(V.ph,V.prompt);
+  <div class="card tilt2"><h2 style="font-size:24px">Who's here</h2>${chips(V.list)}${settingsHTML(V.cfg,S.host)}${S.host?`<button class="btn" data-act="start" ${V.list.length<3||cfgLocked(V.cfg)?'disabled':''}>${V.list.length<3?`Need ${3-V.list.length} more player${V.list.length===2?'':'s'}`:`Start with ${V.list.length} players`}</button>`:'<p class="sm">The host starts the game when everyone is in.</p>'}</div><button class="lnk" data-act="leave">Leave game</button>`;
+  if((V.ph==='w'||V.ph==='t')&&V.inG&&!V.done)return lost+writeBox(V.ph,V.prompt,V.topic);
   if(V.ph==='w'||V.ph==='t')return `${lost}<div class="card"><h2 style="font-size:26px">${V.inG?'Locked in!':'Game in progress'}</h2><p>${V.inG?`Waiting for everyone's <b>${V.ph==='w'?'What if':'Then'}</b>…`:"You'll be dealt in next round."}</p>${chips(V.list)}${S.host?`<button class="btn alt" data-act="skip">Don't wait for the rest</button>`:''}${err?`<p class="err">${esc(err)}</p>`:''}</div>`;
   return lost+(V.mine?`<p class="disp" style="font-size:26px">Read this one out loud:</p>${cardHTML(V.mine.w,V.mine.t)}<details><summary>Who wrote it?</summary><p>What if: ${esc(V.mine.wn)} · Then: ${esc(V.mine.tn)}</p></details>`:`<div class="card"><h2>Reading time!</h2><p>You sat this one out — listen in.</p></div>`)
    +`<details class="card"><summary>See every card (${V.all.length})</summary>${V.all.map(c=>mini(c,'read by '+c.rn)).join('')}</details>`
-   +(S.host?`<button class="btn" data-act="again">Play another round</button><button class="btn alt" data-act="lobby">Back to the lobby</button>`:'<p class="sm">The host can start another round.</p>');
+   +(S.host?`<button class="btn" data-act="again">Play another round</button><button class="btn alt" data-act="lobby">Back to the lobby</button>`:'<p class="sm">The host can start another round.</p>')+`<button class="lnk" data-act="leave">Leave game</button>`;
 }
 function local(){const l=L();
-  if(l.view==='names')return `<div class="card tilt"><h2 style="font-size:26px">Who's playing?</h2><p class="sm">One name per line, 3 or more.</p><textarea id="names" rows="6" placeholder="Name&#10;Name&#10;Name">${esc(l.names.join('\n'))}</textarea>
+  if(l.view==='names')return `<div class="card tilt"><h2 style="font-size:26px">Who's playing?</h2><p class="sm">One name per line, 3 or more.</p><textarea id="names" rows="5" placeholder="Name&#10;Name&#10;Name">${esc(l.names.join('\n'))}</textarea>${settingsHTML(l.cfg,true)}
   <label class="tog"><input type="checkbox" id="lmix" ${l.mix?'checked':''}> Shuffle the Thens onto different What-ifs</label>${err?`<p class="err">${esc(err)}</p>`:''}<button class="btn" data-act="lgo">Let's go</button></div><button class="lnk" data-act="home">Back</button>`;
   const who=l.names[l.i];
   if(l.view==='pass')return `<div class="card tilt pop" style="text-align:center"><p class="sm">Hand the phone to</p><div class="code" style="letter-spacing:0;font-size:clamp(36px,11vw,56px)">${esc(who)}</div><p class="sm">${l.step==='w'?'Round 1 — What if':'Round 2 — Then'} · ${l.i+1} of ${l.names.length}</p><button class="btn" data-act="lwrite">I'm ${esc(who)} — show me</button></div><button class="lnk" data-act="home">Quit game</button>`;
-  if(l.view==='write')return writeBox(l.step,l.step==='t'?l.w[l.a[l.i]]:'');
+  if(l.view==='write')return writeBox(l.step,l.step==='t'?l.w[l.a[l.i]]:'',l.rt);
   if(l.view==='card'){const c=l.c[l.ci];return `<p class="disp" style="font-size:26px">${esc(l.names[c[2]])}, read this out loud:</p>${cardHTML(l.w[c[0]],l.t[c[1]])}<p class="sm">Card ${l.ci+1} of ${l.c.length}</p><button class="btn" data-act="lnext">${l.ci+1<l.c.length?'Next card':'See them all'}</button>`}
   return `<div class="card">${l.c.map(c=>mini({w:l.w[c[0]],t:l.t[c[1]]},`What if by ${l.names[c[0]]} · Then by ${l.names[c[1]]}`)).join('')}</div><button class="btn" data-act="lagain">Play again</button><button class="lnk" data-act="home">Change players</button>`;
 }
 function render(){
+  document.body.dataset.sp=S.scr==='local'&&S.L?S.L.cfg.sp:(S.scr==='online'&&V?V.sp||0:0);
   const b=$('#badge');b.hidden=S.scr!=='online'||!S.code;b.textContent='Room '+S.code;
   let key,html;
   if(S.scr==='online'){const writing=V&&(V.ph==='w'||V.ph==='t')&&V.inG&&!V.done;
     key=writing?['wr',V.ph,V.rd,V.prompt,status==='lost'].join('|'):'v|'+status+'|'+err+'|'+JSON.stringify(V);html=onlineView()}
-  else if(S.scr==='local'){const l=L();key=['lo',l.view,l.i,l.step,l.ci,err].join('|');html=local()}
+  else if(S.scr==='local'){const l=L();key=['lo',l.view,l.i,l.step,l.ci,err,JSON.stringify(l.cfg)].join('|');html=local()}
   else{key='home|'+err;html=home()}
   if(key!==lastKey){lastKey=key;app.innerHTML=html;const t=$('#ans');if(t)t.focus({preventScroll:true})}
 }
@@ -224,6 +249,14 @@ function render(){
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
   const nm=$('#nm');if(nm)S.name=nm.value.trim().slice(0,20);
+  const nb=$('#names');if(nb&&S.L)S.L.names=nb.value.split('\n').map(x=>x.slice(0,20));
+  if(['sp','ok18','tp','tprand','tpc'].includes(a)){const c=S.scr==='local'?L().cfg:(S.host&&S.H?S.H.G.cfg:null);if(!c)return;
+    if(a==='sp'){const v=+b.dataset.v;if(v!==c.sp){c.sp=v;c.topic='';}}
+    else if(a==='ok18')c.ok18=true;
+    else if(a==='tp'){c.topic=b.dataset.v;c.auto=false}
+    else if(a==='tprand'){c.topic=pick(SP[c.sp].t);c.auto=false}
+    else if(a==='tpc'){const v=($('#tpc').value||'').replace(/\s+/g,' ').trim().slice(0,40);if(v){c.topic=v;c.auto=false}}
+    err='';cfgChanged();return}
   if(a==='create'||a==='join'){
     if(!S.name){err='Type your name first.';return render()}
     if(typeof Peer==='undefined'){err='Online play needs an internet connection.';return render()}
@@ -235,18 +268,21 @@ document.addEventListener('click',e=>{
   else if(a==='leave'||a==='home'){err='';if(a==='leave')leave();else{S.scr='home';save();render()}}
   else if(a==='retry'){err='';V=null;if(S.host)startHost(false);else startPlayer()}
   else if(a==='submit'){const k=b.dataset.k,raw=$('#ans').value;
-    const s=k==='w'?clean(raw,/^what\s*if\b[\s,.…]*/i):clean(raw,/^then\b[\s,.…]*/i);if(!s){$('#ans').focus();return}
+    let s=k==='w'?clean(raw,/^what\s*if\b[\s,.…]*/i):clean(raw,/^then\b[\s,.…]*/i);if(!s){$('#ans').focus();return}
+    const tp=k==='w'?(S.scr==='local'?L().rt:V&&V.topic):'';if(tp){if(s.toLowerCase().startsWith(tp.toLowerCase()))s=s.slice(tp.length).trim();s=(tp+' '+s).slice(0,160)}
     if(S.scr==='local'){const l=L();(k==='w'?l.w:l.t)[l.i]=s;passNext();return}
     send(k,s);
   }
-  else if(a==='local'){S.scr='local';S.L={view:'names',names:S.L?S.L.names:[],mix:true};err='';save();render()}
+  else if(a==='local'){S.scr='local';S.L={view:'names',names:S.L?S.L.names:[],mix:true,cfg:S.L&&S.L.cfg||newCfg()};err='';save();render()}
   else if(a==='lgo'){const l=L();l.names=$('#names').value.split('\n').map(s=>s.trim().slice(0,20)).filter(Boolean);l.mix=true;
-    if(l.names.length<3){err='Add at least 3 players.';return render()}err='';Object.assign(l,{view:'pass',step:'w',i:0,w:[],t:[],a:{},c:[],ci:0});save();render()}
+    if(l.names.length<3){err='Add at least 3 players.';return render()}if(cfgLocked(l.cfg)){err='Confirm everyone is 18+ first, or pick Mild or Medium.';return render()}err='';Object.assign(l,{view:'pass',step:'w',i:0,w:[],t:[],a:{},c:[],ci:0,rt:roundTopic(l.cfg)});save();render()}
   else if(a==='lwrite'){L().view='write';save();render()}
   else if(a==='lnext'){const l=L();if(l.ci+1<l.c.length)l.ci++;else l.view='end';save();render()}
-  else if(a==='lagain'){Object.assign(L(),{view:'pass',step:'w',i:0,w:[],t:[],a:{},c:[],ci:0});save();render()}
+  else if(a==='lagain'){Object.assign(L(),{view:'pass',step:'w',i:0,w:[],t:[],a:{},c:[],ci:0,rt:roundTopic(L().cfg)});save();render()}
 });
-document.addEventListener('change',e=>{if(e.target.id==='mix'&&S.host&&S.H){S.H.G.mix=e.target.checked;broadcast()}});
+function cfgChanged(){if(S.scr==='local'){save();lastKey='';render()}else if(S.host)broadcast()}
+document.addEventListener('change',e=>{if(e.target.id!=='auto')return;const c=S.scr==='local'?L().cfg:(S.host&&S.H?S.H.G.cfg:null);if(!c)return;
+  const nb=$('#names');if(nb&&S.L)S.L.names=nb.value.split('\n').map(x=>x.slice(0,20));c.auto=e.target.checked;cfgChanged()});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ans'){e.preventDefault();const b=$('[data-act=submit]');if(b)b.click()}});
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
