@@ -62,7 +62,7 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;alig
 .seg button,.tp{font:800 14px Nunito,sans-serif;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);min-height:44px;padding:4px 6px;cursor:pointer}
 .seg button.on,.tp.on{background:var(--ink);color:var(--bg)}
 .tps{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tp{border-radius:99px;padding:4px 12px}
-.topic{display:inline-block;background:var(--ink);color:var(--bg);border-radius:10px;padding:0 8px;margin-top:6px;font-family:Nunito;font-weight:800;font-size:22px}
+.topic{display:inline-block;overflow-wrap:anywhere;max-width:100%;background:var(--ink);color:var(--bg);border-radius:10px;padding:0 8px;margin-top:6px;font-family:Nunito;font-weight:800;font-size:22px}
 .warn{border:3px dashed var(--acc);border-radius:14px;padding:12px;margin-top:12px}
 body[data-sp="2"]{--bg:light-dark(#ff9a3c,#2a1508);--acc:light-dark(#b3261e,#ff8a5c)}
 body[data-sp="3"]{--bg:light-dark(#ff5c8a,#2b0a14);--acc:light-dark(#9b0d35,#ff6f91)}
@@ -102,7 +102,7 @@ function settingsHTML(c,edit){
   ${lock?`<div class="warn"><b>Adults only.</b> Confirm everyone playing is 18 or older to use this level.<button class="btn" data-act="ok18">Everyone here is 18+</button></div>`:''}
   <h2 style="font-size:22px;margin-top:16px">Topic</h2><p class="sm" style="margin:4px 0 0">Every “What if” starts with it.</p>
   <div class="tps"><button class="tp ${!c.topic&&!c.auto?'on':''}" data-act="tp" data-v="">Anything goes</button><button class="tp" data-act="tprand">Surprise me</button>${SP[c.sp].t.map(t=>`<button class="tp ${!c.auto&&c.topic===t?'on':''}" data-act="tp" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-  <div class="row" style="margin-top:10px"><div><label class="sm" for="tpc">Or type your own</label><input id="tpc" maxlength="40" placeholder="e.g. a famous person" value="${c.topic&&!SP[c.sp].t.includes(c.topic)?esc(c.topic):''}"></div><button class="btn alt" data-act="tpc">Use</button></div>
+  <div class="row" style="margin-top:10px"><div><label class="sm" for="tpc">Or type your own</label><input id="tpc" maxlength="120" placeholder="e.g. a famous person" value="${c.topic&&!SP[c.sp].t.includes(c.topic)?esc(c.topic):''}"></div><button class="btn alt" data-act="tpc">Use</button></div>
   <label class="tog"><input type="checkbox" id="auto" ${c.auto?'checked':''}> New random topic every round</label>`}
 const cfgLocked=c=>c.sp>=2&&!c.ok18;
 
@@ -145,7 +145,7 @@ function advance(){const {G,P}=S.H,has=(id,k)=>P[id]&&P[id].rd===G.rd&&P[id][k];
   if(G.ph==='w'&&G.o.every(id=>has(id,'w'))){G.a=derange(G.o);G.ph='t'}
   if(G.ph==='t'&&G.o.every(id=>has(id,'t'))){G.c=deal(G.o,G.o,G.a,true);G.ph='r'}}
 function answer(pid,k,text,rd){const {G,P}=S.H;if(!P[pid]||rd!==G.rd||!G.o.includes(pid)||G.ph!==k)return;
-  P[pid].rd=G.rd;P[pid][k]=String(text||'').slice(0,160);advance();broadcast()}
+  P[pid].rd=G.rd;P[pid][k]=String(text||'').slice(0,260);advance();broadcast()}
 function hostAct(a){const {G,P}=S.H;err='';
   if(a==='start'||a==='again'){const ids=Object.keys(P).filter(online).slice(0,12);if(ids.length<3||cfgLocked(G.cfg))return;
     Object.assign(G,{rd:G.rd+1,ph:'w',o:ids,a:{},c:[],rt:roundTopic(G.cfg)});for(const p of Object.values(P)){p.w='';p.t=''}}
@@ -259,7 +259,7 @@ document.addEventListener('click',e=>{
     else if(a==='ok18')c.ok18=true;
     else if(a==='tp'){c.topic=b.dataset.v;c.auto=false}
     else if(a==='tprand'){c.topic=pick(SP[c.sp].t);c.auto=false}
-    else if(a==='tpc'){const v=($('#tpc').value||'').replace(/\s+/g,' ').trim().slice(0,40);if(v){c.topic=v;c.auto=false}}
+    else if(a==='tpc'){const v=($('#tpc').value||'').replace(/\s+/g,' ').trim().slice(0,120);if(v){c.topic=v;c.auto=false}}
     err='';cfgChanged();return}
   if(a==='create'||a==='join'){
     if(!S.name){err='Type your name first.';return render()}
@@ -273,7 +273,7 @@ document.addEventListener('click',e=>{
   else if(a==='retry'){err='';V=null;if(S.host)startHost(false);else startPlayer()}
   else if(a==='submit'){const k=b.dataset.k,raw=$('#ans').value;
     let s=k==='w'?clean(raw,/^what\s*if\b[\s,.…]*/i):clean(raw,/^then\b[\s,.…]*/i);if(!s){$('#ans').focus();return}
-    const tp=k==='w'?(S.scr==='local'?L().rt:V&&V.topic):'';if(tp){if(s.toLowerCase().startsWith(tp.toLowerCase()))s=s.slice(tp.length).trim();s=(tp+' '+s).slice(0,160)}
+    const tp=k==='w'?(S.scr==='local'?L().rt:V&&V.topic):'';if(tp){if(s.toLowerCase().startsWith(tp.toLowerCase()))s=s.slice(tp.length).trim();s=(tp+' '+s).slice(0,260)}
     if(S.scr==='local'){const l=L();(k==='w'?l.w:l.t)[l.i]=s;passNext();return}
     send(k,s);
   }
